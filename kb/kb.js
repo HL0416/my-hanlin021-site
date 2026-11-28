@@ -90,7 +90,9 @@
         }
     ];
 
-    var state = { cfg: DEFAULTS, entries: [], subject: 'all', q: '', sort: 'updated', loading: true };
+    var state = { cfg: DEFAULTS, entries: [], subject: 'all', stage: 'all', block: 'all', q: '', sort: 'updated', loading: true };
+
+    var STAGES = ['小学', '初中', '高中', '大学'];
 
     function $(id) { return document.getElementById(id); }
 
@@ -176,7 +178,10 @@
                 body: e.body || e.content || '',
                 createdAt: e.createdAt || e.updatedAt || '',
                 updatedAt: e.updatedAt || e.createdAt || '',
-                author: e.author || ''
+                author: e.author || '',
+                stage: e.stage || '',
+                grade: e.grade || '',
+                block: e.block || ''
             };
         });
     }
@@ -208,7 +213,87 @@
         box.querySelectorAll('button[data-subject]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 state.subject = btn.getAttribute('data-subject');
+                state.block = 'all';
                 renderSubjects();
+                renderBlocks();
+                renderList();
+            });
+        });
+    }
+
+    function stageOf(e) { return e.stage || e.grade || '未标注'; }
+
+    function blockOf(e) { return e.block || '未分区块'; }
+
+    function stageList() {
+        var seen = {}, out = [];
+        STAGES.forEach(function (s) { if (!seen[s]) { seen[s] = 1; out.push(s); } });
+        state.entries.forEach(function (e) { var s = stageOf(e); if (!seen[s]) { seen[s] = 1; out.push(s); } });
+        return out;
+    }
+
+    function blockList() {
+        var seen = {}, out = [];
+        state.entries.forEach(function (e) {
+            if (state.subject !== 'all' && e.subject !== state.subject) return;
+            var b = blockOf(e);
+            if (!seen[b]) { seen[b] = 1; out.push(b); }
+        });
+        return out.sort(function (a, b) { return natCompare(a, b); });
+    }
+
+    function blockShort(b) {
+        var s = String(b || '');
+        var m = s.match(/^第\s*(\d+)\s*章\s*([^（(·]+)/);
+        if (m) return '第' + m[1] + '章 ' + m[2].replace(/[\s·]+$/, '');
+        return s.length > 18 ? s.slice(0, 18) + '…' : s;
+    }
+
+    function renderStages() {
+        var box = $('kbStages');
+        if (!box) return;
+        var cnt = {};
+        state.entries.forEach(function (e) { var s = stageOf(e); cnt[s] = (cnt[s] || 0) + 1; });
+        var html = '<button type="button" class="kb-chip' + (state.stage === 'all' ? ' is-active' : '') + '" data-stage="all">全部学段</button>';
+        stageList().forEach(function (s) {
+            var n = cnt[s] || 0;
+            html += '<button type="button" class="kb-chip' + (state.stage === s ? ' is-active' : '') + (n ? '' : ' is-off') + '"'
+                + (n ? '' : ' disabled') + ' data-stage="' + esc(s) + '">' + esc(s)
+                + (n ? '<em>' + n + '</em>' : '') + '</button>';
+        });
+        box.innerHTML = html;
+        box.querySelectorAll('button[data-stage]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.stage = btn.getAttribute('data-stage');
+                state.block = 'all';
+                renderStages();
+                renderBlocks();
+                renderList();
+            });
+        });
+    }
+
+    function renderBlocks() {
+        var box = $('kbBlocks');
+        if (!box) return;
+        var cnt = {};
+        state.entries.forEach(function (e) {
+            if (state.subject !== 'all' && e.subject !== state.subject) return;
+            var b = blockOf(e);
+            cnt[b] = (cnt[b] || 0) + 1;
+        });
+        var total = 0;
+        Object.keys(cnt).forEach(function (k) { total += cnt[k]; });
+        var html = '<button type="button" class="kb-chip' + (state.block === 'all' ? ' is-active' : '') + '" data-block="all">全部区块<em>' + total + '</em></button>';
+        blockList().forEach(function (b) {
+            html += '<button type="button" class="kb-chip' + (state.block === b ? ' is-active' : '') + '" data-block="' + esc(b) + '" title="' + esc(b) + '">'
+                + esc(blockShort(b)) + '<em>' + (cnt[b] || 0) + '</em></button>';
+        });
+        box.innerHTML = html;
+        box.querySelectorAll('button[data-block]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.block = btn.getAttribute('data-block');
+                renderBlocks();
                 renderList();
             });
         });
@@ -301,6 +386,8 @@
         var q = state.q.trim().toLowerCase();
         var list = state.entries.filter(function (e) {
             if (state.subject !== 'all' && e.subject !== state.subject) return false;
+            if (state.stage !== 'all' && stageOf(e) !== state.stage) return false;
+            if (state.block !== 'all' && blockOf(e) !== state.block) return false;
             if (!q) return true;
             var hay = [e.title, e.subject, e.summary, e.body, e.tags.join(' ')].join(' ').toLowerCase();
             return hay.indexOf(q) >= 0;
@@ -328,7 +415,11 @@
         var list = filtered();
         var wrap = $('kbList');
         var empty = $('kbEmpty');
-        $('kbListTitle').textContent = state.subject === 'all' ? '全部条目' : state.subject + ' · 条目';
+        var tParts = [];
+        if (state.stage !== 'all') tParts.push(state.stage);
+        tParts.push(state.subject === 'all' ? '全部学科' : state.subject);
+        if (state.block !== 'all') tParts.push('区块 ' + blockShort(state.block));
+        $('kbListTitle').textContent = tParts.join(' · ') + ' · 条目';
 
         if (!list.length) {
             wrap.hidden = true;
@@ -343,6 +434,7 @@
             var tags = e.tags.slice(0, 4).map(function (t) { return '<span class="kb-tag kb-tag-btn' + (state.tag === t ? ' is-on' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</span>'; }).join('');
             return '<button type="button" class="kb-card" data-id="' + esc(e.id) + '">'
                 + '<div class="kb-card-head"><span class="kb-badge">' + esc(e.subject) + '</span>'
+                + (e.block ? '<span class="kb-badge kb-badge-block" title="' + esc(e.block) + '">' + esc(blockShort(e.block)) + '</span>' : '')
                 + '<span class="kb-card-meta" style="margin:0">更新于 ' + esc(fmtDate(e.updatedAt)) + '</span></div>'
                 + '<h3 class="kb-card-title">' + esc(e.title) + '</h3>'
                 + (e.summary ? '<p class="kb-card-summary">' + esc(e.summary) + '</p>' : '')
@@ -468,6 +560,8 @@
         $('kbDetailSubject').textContent = e.subject;
         $('kbDetailTitle').textContent = e.title;
         var meta = [];
+        if (e.stage || e.grade) meta.push('学段 ' + (e.stage || e.grade));
+        if (e.block) meta.push('区块 ' + e.block);
         if (e.updatedAt) meta.push('更新于 ' + fmtDate(e.updatedAt));
         if (e.createdAt) meta.push('创建于 ' + fmtDate(e.createdAt));
         if (e.author) meta.push('维护者 ' + e.author);
@@ -592,6 +686,8 @@
                 $('kbEmpty').hidden = true;
                 $('kbDisabled').hidden = false;
                 $('kbSubjects').innerHTML = '';
+                if ($('kbStages')) $('kbStages').innerHTML = '';
+                if ($('kbBlocks')) $('kbBlocks').innerHTML = '';
                 return;
             }
 
@@ -600,6 +696,8 @@
             $('kbStatus').classList.toggle('is-muted', fromSample);
 
             renderSubjects();
+            renderStages();
+            renderBlocks();
             renderStats();
             renderList();
 
