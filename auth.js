@@ -1182,7 +1182,7 @@ var MARVIS_API_BASE = (function () {
             });
         } else {
             // 游客模式：不强制跳转登录，直接展示公开内容
-            if (welcomeEl) welcomeEl.textContent = '欢迎来到我的站点！';
+            if (welcomeEl) welcomeEl.textContent = '欢迎来到纪源小站！';
             var dateElG = document.getElementById('welcomeDate');
             if (dateElG) dateElG.textContent = '今天是 ' + todayStr();
             var avatarElG = document.getElementById('welcomeAvatar');

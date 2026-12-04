@@ -1,6 +1,6 @@
 {
-  "name": "我的站点",
-  "short_name": "我的站点",
+  "name": "纪源小站",
+  "short_name": "纪源小站",
   "description": "一个基于本地存储的纯前端示例站点，包含登录注册、内容管理、社交互动与个人成长等丰富功能。",
   "lang": "zh-CN",
   "start_url": "./index.html",
