@@ -1,5 +1,5 @@
-/* service-worker.js - 纪源小站离线缓存（v3：导航网络优先 + 预缓存 + 离线兜底） */
-var CACHE_NAME = 'my-site-v15';
+﻿/* service-worker.js - 纪源小站离线缓存（v3：导航网络优先 + 预缓存 + 离线兜底） */
+var CACHE_NAME = 'my-site-v16';
 var RUNTIME_CACHE = 'my-site-runtime-v14';
 
 var CORE_ASSETS = [

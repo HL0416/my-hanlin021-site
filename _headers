@@ -7,7 +7,19 @@
 
 /*.css
   Cache-Control: public, max-age=600, stale-while-revalidate=86400
-/*.js
+/admin-kb.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/admin-subsite.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/auth.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/enhance.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/home.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/kb/kb.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=86400
+/sub/sub.js
   Cache-Control: public, max-age=600, stale-while-revalidate=86400
 /kb/data/*
   Cache-Control: public, max-age=600, stale-while-revalidate=86400
@@ -20,3 +32,13 @@
 /api/*
   Cache-Control: no-store
   X-Robots-Tag: noindex
+
+/robots.txt
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/sitemap.xml
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/admin*
+  X-Robots-Tag: noindex, nofollow
+/profile*
+  X-Robots-Tag: noindex, nofollow
