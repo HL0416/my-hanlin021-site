@@ -1,844 +1,422 @@
 <!DOCTYPE html>
-
 <html lang="zh-CN">
 
-
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-
     <meta name="theme-color" content="#667eea">
-
     <link rel="manifest" href="manifest.json">
-
     <title>首页 - 纪源小站</title>
-
     <link rel="stylesheet" href="styles.css">
-
     <link rel="stylesheet" href="home.css">
-
     <link rel="stylesheet" href="home-v5.css?v=9">
-
 </head>
 
-
-
 <body class="home-page">
-
     <nav class="top-nav top-nav-drawer">
-
         <div class="nav-left">
-
             <span class="site-brand">纪源小站</span>
-
         </div>
-
         <div class="nav-right">
-
             <button id="navToggle" class="nav-toggle" aria-label="菜单">&#9776;</button>
-
             <div class="nav-search">
-
                 <input type="text" id="globalSearchInput" placeholder="搜索内容 / 用户 / 公告..." maxlength="50">
-
                 <button class="btn btn-primary btn-sm" id="globalSearchBtn">搜索</button>
-
             </div>
-
             <button id="notifyBell" class="btn btn-ghost btn-sm notify-bell" title="互动通知">
-
                 通知
-
                 <span class="notify-count" style="display:none;">0</span>
-
             </button>
-
             <button id="themeToggle" class="btn btn-ghost btn-sm theme-btn">深色模式</button>
-
             <a href="help.html" class="btn btn-ghost btn-sm">帮助中心</a>
-
             <div id="adminLink" style="display:none;">
-
                 <a href="admin.html" class="btn btn-primary btn-sm">进入管理后台</a>
-
             </div>
-
             <a id="loginBtn" href="login.html" class="btn btn-primary btn-sm" style="display:none;">登录</a>
-
             <a id="registerBtn" href="register.html" class="btn btn-ghost btn-sm" style="display:none;">注册</a>
-
-            <a id="profileLink" href="profile.html#personal" class="btn btn-primary btn-sm">个人信息</a>
-
+            <a id="profileLink" href="profile.html" class="btn btn-primary btn-sm">个人信息</a>
             <button id="logoutBtn" class="btn btn-danger btn-sm" style="display:none;">退出登录</button>
-
         </div>
-
     </nav>
-
-
 
     <!-- 统一导航抽屉（手机/平板）：顶部单栏收纳的入口集中于此 -->
-
     <div class="nav-drawer" id="navDrawer">
-
         <div class="drawer-header">
-
             <span class="site-brand">纪源小站</span>
-
             <button id="drawerCloseBtn" class="drawer-close-btn" aria-label="关闭抽屉">&times;</button>
-
         </div>
-
         <div class="drawer-body">
-
             <div class="drawer-section-title">导航</div>
-
             <ul class="drawer-nav">
-
                 <li><a href="#contentSection" class="drawer-link active"><span class="drawer-icon">🏠</span>首页</a></li>
-
                 <li><a href="#panel-moment" class="drawer-link" data-hv4-goto="moment"><span class="drawer-icon">📝</span>动态广场</a></li>
-
                 <li><a href="#sideDaily" class="drawer-link"><span class="drawer-icon">📔</span>日记心情</a></li>
-
                 <li><a href="posts.html" class="drawer-link"><span class="drawer-icon">🗂️</span>帖子广场</a></li>
-
                 <li><a href="files.html" class="drawer-link"><span class="drawer-icon">📁</span>文件中心</a></li>
-
                 <li><a href="/kb/" class="drawer-link"><span class="drawer-icon">📚</span>学科知识库</a></li>
-
                 <li><a href="profile.html" class="drawer-link login-guard" id="drawerProfileLinkNav"><span class="drawer-icon">👤</span>我的</a></li>
-
             </ul>
-
             <div class="drawer-section-title">功能</div>
-
             <ul class="drawer-nav">
-
                 <li class="drawer-search-item">
-
                     <input type="text" id="drawerSearchInput" placeholder="搜索内容 / 用户 / 公告..." maxlength="50">
-
                     <button class="btn btn-primary btn-sm" id="drawerSearchBtn">搜索</button>
-
                 </li>
-
                 <li><a href="#" class="drawer-link" id="drawerThemeBtn"><span class="drawer-icon">🌙</span>深色模式</a></li>
-
                 <li><a href="help.html" class="drawer-link"><span class="drawer-icon">❓</span>帮助中心</a></li>
-
                 <li><a href="login.html" class="drawer-link" id="drawerLoginBtn" style="display:none;"><span class="drawer-icon">🔑</span>登录</a></li>
-
                 <li><a href="register.html" class="drawer-link" id="drawerRegisterBtn" style="display:none;"><span class="drawer-icon">📝</span>注册</a></li>
-
                 <li><a href="admin.html" class="drawer-link" id="drawerAdminLink" style="display:none;"><span class="drawer-icon">⚙️</span>管理后台</a></li>
-
-                <li><a href="profile.html#personal" class="drawer-link login-guard" id="drawerProfileLink"><span class="drawer-icon">👤</span>个人信息</a></li>
-
+                <li><a href="profile.html#personal" class="drawer-link login-guard" id="drawerProfileLink"><span class="drawer-icon">👤</span>个人信息</a>
+                        <a href="profile.html#security" class="quick-card login-guard">
+                            <div class="quick-icon quick-icon-security">安</div>
+                            <div class="quick-title">账户与安全</div>
+                            <div class="quick-desc">密码、登录设备与注销</div>
+                        </a>
+                        <a href="profile.html#favorites" class="quick-card login-guard">
+                            <div class="quick-icon quick-icon-favorite">藏</div>
+                            <div class="quick-title">我的收藏</div>
+                            <div class="quick-desc">收藏内容与稍后读</div>
+                        </a></li>
                 <li><a href="profile.html#security" class="drawer-link login-guard" id="drawerSecurityLink" style="display:none;"><span class="drawer-icon">🛡</span>账户与安全</a></li>
-
                 <li><a href="#" class="drawer-link drawer-danger" id="drawerLogoutBtn" style="display:none;"><span class="drawer-icon">↪</span>退出登录</a></li>
-
             </ul>
-
         </div>
-
     </div>
-
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-
-
     <div class="home-container home-v4">
-
         <!-- ==================== 首屏：概览 + 主入口 ==================== -->
-
         <section class="hv4-hero" id="homeHero" aria-label="站点概览">
-
             <div class="hv4-hero-body">
-
                 <h1 class="hv4-hero-title">在这里，分享与发现</h1>
-
                 <p class="hv4-hero-sub">最新内容占据主栏，公告、每日一言与快捷入口归入侧栏，动态、投票、相册与反馈集中到一个互动区，首屏即可看到站点动态。</p>
-
                 <div class="hv4-hero-actions">
-
                     <button type="button" class="btn btn-primary" id="heroContentBtn">浏览最新内容</button>
-
                     <a class="btn btn-secondary" href="admin.html#contentForm" id="heroPublishLink">发布内容</a>
-
                     <button type="button" class="btn btn-ghost" id="heroGuestbookBtn">去留言</button>
-
                 </div>
-
             </div>
-
             <div class="hero-stats" id="heroStats" aria-label="站点概览数据">
-
                 <div class="hero-stat"><span class="hero-stat-num" id="heroStatContent">0</span><span class="hero-stat-label">内容</span></div>
-
                 <div class="hero-stat"><span class="hero-stat-num" id="heroStatMoment">0</span><span class="hero-stat-label">动态</span></div>
-
                 <div class="hero-stat"><span class="hero-stat-num" id="heroStatGuestbook">0</span><span class="hero-stat-label">留言</span></div>
-
                 <div class="hero-stat"><span class="hero-stat-num" id="heroStatUser">0</span><span class="hero-stat-label">成员</span></div>
-
             </div>
-
         </section>
-
-
 
         <!-- ==================== 通栏快捷筛选条 ==================== -->
-
         <nav class="hv5-quickbar" aria-label="站内快捷定位">
-
             <span class="hv5-quickbar-label">快速定位</span>
-
             <div class="hv5-quickbar-items">
-
                 <a href="#contentSection" class="hv5-chip is-active">最新内容</a>
-
                 <a href="#panel-moment" class="hv5-chip" data-hv4-goto="moment">动态广场</a>
-
                 <a href="#panel-vote" class="hv5-chip" data-hv4-goto="vote">投票问卷</a>
-
                 <a href="#panel-album" class="hv5-chip" data-hv4-goto="album">相册画廊</a>
-
                 <a href="#panel-feedback" class="hv5-chip" data-hv4-goto="feedback">用户反馈</a>
-
                 <a href="#guestbookSection" class="hv5-chip">访客留言</a>
-
                 <a href="#sideAnnounce" class="hv5-chip">公告通知</a>
-
                 <a href="/kb/" class="hv5-chip">学科知识库</a>
-
             </div>
-
         </nav>
 
-
-
         <!-- ==================== 主体：内容主栏 + 信息侧栏 ==================== -->
-
         <div class="hv4-layout">
-
             <div class="hv4-main">
-
                 <section class="hv4-card" id="contentSection" aria-label="最新内容">
-
                     <div class="hv4-panel-head">
-
                         <h2>最新内容</h2>
-
                         <span class="hv4-panel-note">按发布时间排序</span>
-
                     </div>
-
                     <div id="contentList" class="content-list"></div>
-
                     <p id="contentEmpty" class="empty-tip">暂无内容，快来发布第一条吧</p>
-
                 </section>
-
             </div>
-
-
 
             <aside class="hv4-side">
-
                 <!-- 公告通知（并入侧栏） -->
-
                 <section class="hv4-side-card" id="sideAnnounce" aria-label="公告通知">
-
                     <div class="section-header">
-
                         <h2>公告通知</h2>
-
                         <span class="section-badge" id="announcementCount">0</span>
-
                     </div>
-
                     <div id="announcementList" class="announcement-list"></div>
-
                     <p id="announcementEmpty" class="empty-tip" style="display:none;">暂无公告</p>
-
                 </section>
-
-
 
                 <!-- 每日一言 -->
-
                 <section class="hv4-side-card" id="sideDaily" aria-label="每日一言">
-
                     <div class="section-header">
-
                         <h2>每日一言</h2>
-
                         <span class="section-badge">Daily</span>
-
                     </div>
-
                     <div id="dailyWordHome" class="daily-word-box"></div>
-
                 </section>
-
-
 
                 <!-- 快捷功能 -->
-
                 <section class="hv4-side-card" aria-label="快捷功能">
-
                     <div class="section-header">
-
                         <h2>快捷功能</h2>
-
                     </div>
-
                     <div class="quick-actions">
-
                         <a href="profile.html#personal" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-profile">资</div>
-
                             <div class="quick-title">个人信息</div>
-
                             <div class="quick-desc">完善你的个人资料信息</div>
-
                         </a>
-
-                        <a href="profile.html#security" class="quick-card login-guard">
-
-                            <div class="quick-icon quick-icon-security">安</div>
-
-                            <div class="quick-title">账户与安全</div>
-
-                            <div class="quick-desc">密码、登录设备与注销</div>
-
-                        </a>
-
-                        <a href="profile.html#favorites" class="quick-card login-guard">
-
-                            <div class="quick-icon quick-icon-favorite">藏</div>
-
-                            <div class="quick-title">我的收藏</div>
-
-                            <div class="quick-desc">收藏内容与稍后读</div>
-
-                        </a>
-
                         <a href="profile.html#albums" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-album">相</div>
-
                             <div class="quick-title">我的相册</div>
-
                             <div class="quick-desc">上传照片，打造个人画廊</div>
-
                         </a>
-
                         <a href="profile.html#polls" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-poll">投</div>
-
                             <div class="quick-title">投票问卷</div>
-
                             <div class="quick-desc">发起投票，参与热点讨论</div>
-
                         </a>
-
                         <a href="profile.html#friends" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-friend">友</div>
-
                             <div class="quick-title">好友私信</div>
-
                             <div class="quick-desc">好友申请与站内私信</div>
-
                         </a>
-
                         <a href="profile.html#diary" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-diary">记</div>
-
                             <div class="quick-title">日记心情</div>
-
                             <div class="quick-desc">每日一言与心情日记</div>
-
                         </a>
-
                         <a href="profile.html#social" class="quick-card login-guard">
-
                             <div class="quick-icon quick-icon-moment">动</div>
-
                             <div class="quick-title">我的动态</div>
-
                             <div class="quick-desc">发布动态与关注管理</div>
-
                         </a>
-
                         <div class="quick-card quick-card-btn" id="quickFeedback">
-
                             <div class="quick-icon quick-icon-feedback">反</div>
-
                             <div class="quick-title">快速反馈</div>
-
                             <div class="quick-desc">提交意见反馈 / 建议</div>
-
                         </div>
-
                         <a href="help.html" class="quick-card">
-
                             <div class="quick-icon quick-icon-help">帮</div>
-
                             <div class="quick-title">帮助中心</div>
-
                             <div class="quick-desc">常见问题与使用指南</div>
-
                         </a>
-
                         <a href="/kb/" class="quick-card">
-
                             <div class="quick-icon quick-icon-kb">知</div>
-
                             <div class="quick-title">学科知识库</div>
-
                             <div class="quick-desc">233 条知识点速查</div>
-
                         </a>
-
                         <a href="#" class="quick-card"
-
                             onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
-
                             <div class="quick-icon quick-icon-top">回</div>
-
                             <div class="quick-title">回到顶部</div>
-
                             <div class="quick-desc">返回页面顶部</div>
-
                         </a>
-
                     </div>
-
                 </section>
-
             </aside>
-
         </div>
-
-
 
         <!-- ==================== 互动区：动态 / 投票 / 相册 / 反馈 ==================== -->
-
         <div class="hv4-interact" id="interactSection">
-
             <div class="hv4-tabs" role="tablist" aria-label="互动区" data-hv4-tabs="interact">
-
                 <button type="button" class="hv4-tab" role="tab" id="hv4TabMoment" data-hv4-tab="moment"
-
                     aria-selected="true" aria-controls="panel-moment">动态广场</button>
-
                 <button type="button" class="hv4-tab" role="tab" id="hv4TabVote" data-hv4-tab="vote"
-
                     aria-selected="false" aria-controls="panel-vote" tabindex="-1">投票问卷</button>
-
                 <button type="button" class="hv4-tab" role="tab" id="hv4TabAlbum" data-hv4-tab="album"
-
                     aria-selected="false" aria-controls="panel-album" tabindex="-1">相册画廊</button>
-
                 <button type="button" class="hv4-tab" role="tab" id="hv4TabFeedback" data-hv4-tab="feedback"
-
                     aria-selected="false" aria-controls="panel-feedback" tabindex="-1">用户反馈</button>
-
             </div>
-
-
 
             <!-- 动态广场 -->
-
             <section class="hv4-panel" role="tabpanel" id="panel-moment" data-hv4-panel="moment"
-
                 aria-labelledby="hv4TabMoment">
-
                 <div class="moment-post-box">
-
                     <textarea id="homeMomentInput" rows="2" placeholder="发布一条动态，分享此刻的想法..."
-
                         maxlength="500"></textarea>
-
                     <button class="btn btn-primary btn-sm"
-
                         onclick="window.publishMoment(document.getElementById('homeMomentInput').value)">发布</button>
-
                 </div>
-
                 <div id="momentFeed" class="moments-list"></div>
-
                 <p id="momentFeedEmpty" class="empty-tip" style="display:none;">还没有动态，来发布第一条吧</p>
-
             </section>
-
-
 
             <!-- 投票问卷 -->
-
             <section class="hv4-panel" role="tabpanel" id="panel-vote" data-hv4-panel="vote"
-
                 aria-labelledby="hv4TabVote" hidden>
-
                 <div id="pollList" class="poll-list"></div>
-
                 <p id="pollEmpty" class="empty-tip">暂无投票，去个人中心发起第一个投票吧</p>
-
             </section>
-
-
 
             <!-- 相册画廊 -->
-
             <section class="hv4-panel" role="tabpanel" id="panel-album" data-hv4-panel="album"
-
                 aria-labelledby="hv4TabAlbum" hidden>
-
                 <div id="albumMasonry" class="album-masonry"></div>
-
                 <p id="albumMasonryEmpty" class="empty-tip">还没有照片，去个人中心上传第一张吧</p>
-
             </section>
-
-
 
             <!-- 用户反馈 -->
-
             <section class="hv4-panel" role="tabpanel" id="panel-feedback" data-hv4-panel="feedback"
-
                 aria-labelledby="hv4TabFeedback" hidden>
-
                 <div class="hv4-panel-head">
-
                     <h2>用户反馈</h2>
-
                     <span class="section-badge" id="feedbackCount">0</span>
-
                 </div>
-
                 <div id="feedbackList" class="feedback-list"></div>
-
                 <p id="feedbackEmpty" class="empty-tip">暂无反馈，快来提出你的建议吧</p>
-
             </section>
-
         </div>
-
-
 
         <!-- ==================== 访客留言板 ==================== -->
-
         <section class="hv4-card" id="guestbookSection" aria-label="访客留言板">
-
             <div class="hv4-panel-head">
-
                 <h2>访客留言板</h2>
-
                 <span class="hv4-panel-note">留下你的足迹</span>
-
             </div>
-
             <div class="guestbook-box">
-
                 <div class="guestbook-form">
-
                     <input type="text" id="guestbookInput" placeholder="留下你的足迹或建议（200字以内）..." maxlength="200">
-
                     <button class="btn btn-primary" id="guestbookSubmitBtn">留言</button>
-
                 </div>
-
                 <div id="guestbookList" class="guestbook-list"></div>
-
                 <p id="guestbookEmpty" class="guestbook-empty">还没有留言，来抢沙发吧～</p>
-
             </div>
-
         </section>
 
-
-
         <!-- ==================== 平台特色（折叠） ==================== -->
-
         <details class="hv4-fold hv4-feature" id="foldFeature">
-
             <summary><span>平台特色</span></summary>
-
             <div class="hv4-fold-body">
-
                 <div class="feature-grid">
-
                     <div class="feature-card">
-
                         <div class="feature-icon feature-icon-auth">安</div>
-
                         <div class="feature-title">安全认证</div>
-
                         <div class="feature-desc">手机号/邮箱格式校验、密码强度检测、登录设备管理，全方位守护账号安全。</div>
-
                     </div>
-
                     <div class="feature-card">
-
                         <div class="feature-icon feature-icon-role">权</div>
-
                         <div class="feature-title">角色权限</div>
-
                         <div class="feature-desc">超级管理员、管理员、普通用户三级权限，后台功能按角色动态开放。</div>
-
                     </div>
-
                     <div class="feature-card">
-
                         <div class="feature-icon feature-icon-content">内</div>
-
                         <div class="feature-title">内容管理</div>
-
                         <div class="feature-desc">快速发布留言动态，最新内容实时展示，后台统一审核管理。</div>
-
                     </div>
-
                     <div class="feature-card">
-
                         <div class="feature-icon feature-icon-stats">数</div>
-
                         <div class="feature-title">数据统计</div>
-
                         <div class="feature-desc">管理后台图表可视化，用户、内容、公告、日志数据一屏掌握。</div>
-
                     </div>
-
                 </div>
-
             </div>
-
         </details>
-
     </div>
-
-
 
     <!-- 手机端底部导航 -->
-
     <nav class="bottom-nav" id="bottomNav">
-
         <a href="#contentSection" class="bottom-nav-item active" id="bottomHomeLink">首页</a>
-
         <a href="#panel-moment" class="bottom-nav-item" data-hv4-goto="moment">动态</a>
-
         <a href="#" class="bottom-nav-item" id="bottomMsgTab">消息</a>
-
         <a href="/kb/" class="bottom-nav-item">知识</a>
-
         <a href="posts.html" class="bottom-nav-item">帖子</a>
-
         <a href="files.html" class="bottom-nav-item">文件</a>
-
         <a href="profile.html" class="bottom-nav-item login-guard" id="bottomProfileLink">我的</a>
-
     </nav>
 
-
-
     <!-- 悬浮快捷入口 -->
-
     <div class="fab-group" id="fabGroup">
-
         <a href="#" class="fab-item fab-publish" id="fabPublishBtn">发布</a>
-
         <a href="admin.html" class="fab-item fab-admin" id="fabAdminLink">后台</a>
-
         <a href="#" class="fab-main" id="fabMain">＋</a>
-
     </div>
-
-
 
     <!-- 页脚 -->
-
     <footer class="site-footer">
-
         <div class="footer-inner">
-
             <div class="footer-col">
-
                 <h4>纪源小站</h4>
-
                 <p>一个基于本地存储的纯前端示例站点...</p>
-
             </div>
-
             <div class="footer-col">
-
                 <h4>快速链接</h4>
-
                 <ul>
-
                     <li><a href="index.html">首页</a></li>
-
                     <li><a href="profile.html">个人信息</a></li>
-
                     <li><a href="help.html">帮助中心</a></li>
-
                     <li><a href="/sub/">附属站点</a></li>
-
                     <li><a href="/kb/">学科知识库</a></li>
-
                 </ul>
-
             </div>
-
             <div class="footer-col">
-
                 <h4>帮助与支持</h4>
-
                 <ul>
-
                     <li><a href="help.html#faqList">常见问题</a></li>
-
                     <li><a href="help.html">联系我们</a></li>
-
                     <li><a href="about.html">关于我们</a></li>
-
                     <li><a href="privacy.html">隐私政策</a></li>
-
                 </ul>
-
             </div>
-
         </div>
-
         <div class="footer-bottom"><span>© 2026 纪源小站 · 纯前端演示项目</span></div>
-
     </footer>
 
-
-
     <!-- 反馈弹窗 -->
-
     <div class="modal-overlay" id="feedbackModal">
-
         <div class="modal-content">
-
             <button class="modal-close" id="feedbackClose">&times;</button>
-
             <h3>提交反馈</h3>
-
             <label>标题</label>
-
             <input type="text" id="feedbackTitle" placeholder="简要描述你的反馈（50字以内）" maxlength="50">
-
             <label>详细内容</label>
-
             <textarea id="feedbackBody" rows="5" placeholder="详细描述你的建议或问题..." maxlength="500"></textarea>
-
             <div class="modal-footer">
-
                 <button class="btn btn-primary btn-sm" id="feedbackSubmit">提交</button>
-
                 <button class="btn btn-secondary btn-sm" id="feedbackCancel">取消</button>
-
             </div>
-
         </div>
-
     </div>
-
-
 
     <!-- 留言弹窗 -->
-
     <div class="modal-overlay" id="composeModal">
-
         <div class="modal-content">
-
             <button class="modal-close" id="composeClose">&times;</button>
-
             <h3>发布留言</h3>
-
             <label>标题</label>
-
             <input type="text" id="composeTitle" placeholder="给这条留言起个标题">
-
             <label>内容</label>
-
             <textarea id="composeBody" rows="5" placeholder="写点什么..."></textarea>
-
             <div class="modal-footer">
-
                 <button class="btn btn-primary btn-sm" id="composeSubmit">发布</button>
-
                 <button class="btn btn-secondary btn-sm" id="composeCancel">取消</button>
-
             </div>
-
         </div>
-
     </div>
-
-
 
     <!-- 内容详情弹窗 -->
-
     <div class="modal-overlay" id="contentDetailModal">
-
         <div class="modal-content modal-large">
-
             <div class="modal-header">
-
                 <h3>内容详情</h3>
-
                 <button class="modal-close">&times;</button>
-
             </div>
-
             <div class="modal-body"></div>
-
         </div>
-
     </div>
-
-
 
     <!-- 投票详情弹窗 -->
-
     <div class="modal-overlay" id="pollDetailModal">
-
         <div class="modal-content">
-
             <div class="modal-header">
-
                 <h3>投票问卷</h3>
-
                 <button class="modal-close">&times;</button>
-
             </div>
-
             <div class="modal-body"></div>
-
         </div>
-
     </div>
 
-
-
-    <script src="auth.js"></script>
-
+    <script src="auth.js" defer></script>
     <script src="home.js" defer></script>
-
 </body>
 
-
-
 </html>
-

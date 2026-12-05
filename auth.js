@@ -799,6 +799,7 @@ var MARVIS_API_BASE = (function () {
             var email = document.getElementById('regEmail') ? document.getElementById('regEmail').value.trim() : '';
 
             if (unameCharLen(username) > 6) { showError('用户名最多 6 个字符（中文按 1 个字符计）'); return; }
+            if (!/^[A-Za-z0-9_\u4e00-\u9fa5]+$/.test(username)) { showError('用户名只能包含中文、字母、数字、下划线'); return; }
             if (/^1[3-9]\d{9}$/.test(username)) { showError('用户名不能使用手机号格式，请更换用户名'); return; }
             if (isValidEmail(username)) { showError('用户名不能使用邮箱格式，请更换用户名'); return; }
             if (phone && !isValidPhone(phone)) { showError('手机号格式不正确（11位，1开头）'); return; }
@@ -2003,6 +2004,20 @@ var MARVIS_API_BASE = (function () {
         var div = document.createElement('div');
         div.appendChild(document.createTextNode(str));
         return div.innerHTML;
+    }
+
+    // 属性值上下文转义（escapeHtml 不处理引号，不能直接用于属性）
+    function escapeAttr(v) {
+        return String(v === undefined || v === null ? '' : v)
+            .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // 上传文件名净化：去控制字符与路径/引号类危险符号
+    function sanitizeFileName(n) {
+        return String(n === undefined || n === null ? '' : n)
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+            .trim().slice(0, 120) || '未命名文件';
     }
 
     if (profileForm) {
@@ -4116,15 +4131,15 @@ function renderUsersTable() {
             actionBtns = '<span style="color:#999">本人</span>';
         } else if ((u.role === 'super_admin' || u.role === 'admin') && !_isSuper) {
             // 普通管理员不能修改或删除其他管理员账号
-            actionBtns = '<button class="btn-small btn-primary" onclick="viewUserDetail(\'' + u.username + '\')">详情</button>';
+            actionBtns = '<button class="btn-small btn-primary" onclick="viewUserDetail(\'' + escapeAttr(u.username) + '\')">详情</button>';
         } else {
-            actionBtns = '<button class="btn-small btn-primary" onclick="viewUserDetail(\'' + u.username + '\')">详情</button>' +
-                        '<button class="btn-small" onclick="resetUserPassword(\'' + u.username + '\')">重置口令</button>' +
-                        '<button class="btn-small" onclick="toggleUserStatus(\'' + u.username + '\')">' + (u.disabled ? '启用' : '禁用') + '</button>' +
-                        '<button class="btn-small" onclick="changeRole(\'' + u.username + '\')">降级</button>' +
-                        '<button class="btn-small btn-danger" onclick="deleteUser(\'' + u.username + '\')">删除</button>';
+            actionBtns = '<button class="btn-small btn-primary" onclick="viewUserDetail(\'' + escapeAttr(u.username) + '\')">详情</button>' +
+                        '<button class="btn-small" onclick="resetUserPassword(\'' + escapeAttr(u.username) + '\')">重置口令</button>' +
+                        '<button class="btn-small" onclick="toggleUserStatus(\'' + escapeAttr(u.username) + '\')">' + (u.disabled ? '启用' : '禁用') + '</button>' +
+                        '<button class="btn-small" onclick="changeRole(\'' + escapeAttr(u.username) + '\')">降级</button>' +
+                        '<button class="btn-small btn-danger" onclick="deleteUser(\'' + escapeAttr(u.username) + '\')">删除</button>';
         }
-        html += '<tr><td><input type="checkbox" class="user-checkbox" value="' + u.username + '"></td><td>' + String(u.accountId || (i + 1)) + '</td><td>' + u.username + '</td><td>' + (u.nickname || '-') + '</td><td>' + (u.accountId || '-') + '</td><td>' + roleLabel + '</td><td>' + statusLabel + '</td><td>' + dateStr + '</td><td>' + lastLogin + '</td><td>' + (u.phone || u.mobile || '-') + '</td><td>' + (u.email || '-') + '</td><td>' + actionBtns + '</td></tr>';
+        html += '<tr><td><input type="checkbox" class="user-checkbox" value="' + escapeAttr(u.username) + '"></td><td>' + String(u.accountId || (i + 1)) + '</td><td>' + escapeHtml(u.username) + '</td><td>' + escapeHtml(u.nickname || '-') + '</td><td>' + (u.accountId || '-') + '</td><td>' + roleLabel + '</td><td>' + statusLabel + '</td><td>' + dateStr + '</td><td>' + lastLogin + '</td><td>' + escapeHtml(u.phone || u.mobile || '-') + '</td><td>' + escapeHtml(u.email || '-') + '</td><td>' + actionBtns + '</td></tr>';
     }
     tbody.innerHTML = html || '<tr><td colspan="12" style="text-align:center;color:#999;">暂无匹配用户</td></tr>';
 }
@@ -4489,7 +4504,7 @@ window.viewUserDetail = function(username) {
 
     document.getElementById('userDetailModal').querySelector('h3').textContent = '用户详情';
     var body = document.getElementById('userDetailBody');
-    body.innerHTML = '<p><strong>用户名：</strong>' + user.username + '</p>' +
+    body.innerHTML = '<p><strong>用户名：</strong>' + escapeHtml(user.username) + '</p>' +
                     '<p><strong>昵称：</strong>' + (user.nickname || '-') + '</p>' +
                     '<p><strong>角色：</strong>' + (user.role === 'super_admin' ? '超级管理员' : (user.role === 'admin' ? '管理员' : '普通用户')) + '</p>' +
                     '<p><strong>账号：</strong>' + (user.accountId || '未分配') + '</p>' +
@@ -4991,7 +5006,7 @@ function handleFileUpload(files) {
             else if (/text|document|pdf|word|excel|sheet|json|xml/i.test(file.type)) type = 'document';
             managedFiles.push({
                 id: managedFiles.length ? Math.max.apply(null, managedFiles.map(function(f) { return f.id; })) + 1 : 1,
-                name: file.name,
+                name: sanitizeFileName(file.name),
                 size: size,
                 type: type,
                 mime: file.type || 'application/octet-stream',
@@ -5032,7 +5047,7 @@ function renderFilesTable() {
     for (var i = 0; i < filtered.length; i++) {
         var f = filtered[i];
         var typeLabel = f.type === 'image' ? '图片' : (f.type === 'document' ? '文档' : '其他');
-        html += '<tr><td><input type="checkbox" class="file-checkbox" value="' + f.id + '"></td><td>' + f.id + '</td><td>' + f.name + '</td><td>' + typeLabel + '</td><td>' + formatFileSize(f.size) + '</td><td>' + f.uploader + '</td><td>' + new Date(f.uploadedAt).toLocaleString('zh-CN') + '</td>' +
+        html += '<tr><td><input type="checkbox" class="file-checkbox" value="' + f.id + '"></td><td>' + f.id + '</td><td>' + escapeHtml(f.name) + '</td><td>' + typeLabel + '</td><td>' + formatFileSize(f.size) + '</td><td>' + escapeHtml(f.uploader) + '</td><td>' + new Date(f.uploadedAt).toLocaleString('zh-CN') + '</td>' +
             '<td><button class="btn-small btn-primary" onclick="downloadFile(' + f.id + ')">下载</button>' +
             '<button class="btn-small btn-danger" onclick="deleteFile(' + f.id + ')">删除</button></td></tr>';
     }
@@ -5325,7 +5340,7 @@ function openMessageModal() {
         select.innerHTML = '<option value="all">所有用户</option>';
         users.forEach(function(u) {
             if (u.username !== getSession().username) {
-                select.innerHTML += '<option value="' + u.username + '">' + escapeHtml(window.safeDisplayName(u.username)) + '</option>';
+                select.innerHTML += '<option value="' + escapeAttr(u.username) + '">' + escapeHtml(window.safeDisplayName(u.username)) + '</option>';
             }
         });
     }
@@ -5502,7 +5517,7 @@ window.uploadAlbumPhoto = function (albumId) {
             for (var i = 0; i < albums.length; i++) { if (albums[i].id === Number(albumId)) album = albums[i]; }
             if (!album) { alert('相册不存在'); return; }
             var pid = album.photos.length ? Math.max.apply(null, album.photos.map(function (p) { return p.id; })) + 1 : 1;
-            album.photos.push({ id: pid, name: file.name, data: dataUrl, uploadedAt: Date.now(), size: file.size });
+            album.photos.push({ id: pid, name: sanitizeFileName(file.name), data: dataUrl, uploadedAt: Date.now(), size: file.size });
             saveSiteAlbums(albums);
             window.renderMyAlbums();
             window.renderPublicAlbums();
@@ -5875,7 +5890,7 @@ window.renderDressing = function () {
     html += '<div class="form-group"><label>头像框</label><div class="dress-options">';
     for (var i = 0; i < DRESS_FRAMES.length; i++) {
         var f = DRESS_FRAMES[i];
-        html += '<label class="dress-option"><input type="radio" name="dressFrame" value="' + f.id + '"' + ((user.avatarFrame || 'none') === f.id ? ' checked' : '') + '> <span class="avatar-frame-demo avatar-frame-' + f.id + '">头</span> ' + f.name + '</label>';
+        html += '<label class="dress-option"><input type="radio" name="dressFrame" value="' + f.id + '"' + ((user.avatarFrame || 'none') === f.id ? ' checked' : '') + '> <span class="avatar-frame-demo avatar-frame-' + f.id + '">头</span> ' + escapeHtml(f.name) + '</label>';
     }
     html += '</div></div>';
     html += '<div class="form-group"><label>首页背景主题色</label><div class="dress-options">';

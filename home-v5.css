@@ -297,31 +297,8 @@
 
 .home-container.home-v4 .hv4-main #contentList .content-card-actions {
     margin-top: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: nowrap;
-    padding-top: 12px;
-    border-top: 1px dashed var(--hv4-border);
-}
-
-/* 内容卡操作按钮：横排等距（原样式继承 .btn{width:100%}，三个按钮各占整行竖排） */
-.home-container.home-v4 .hv4-main #contentList .content-card-actions .btn {
-    width: auto !important;
-    min-width: 0;
-    flex: 0 0 auto;
-    height: auto;
-    min-height: 30px;
-    padding: 6px 14px !important;
-    font-size: 12.5px !important;
-    line-height: 1.2;
-    border-radius: 8px;
-    white-space: nowrap;
-}
-
-/* 仅一条内容时卡片通栏，避免两列栅格右侧大块留白 */
-.home-container.home-v4 .hv4-main #contentList.content-list:has(.content-card:only-child) {
-    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 /* ============================================================
@@ -489,15 +466,6 @@
 @media (max-width: 640px) {
     .home-container.home-v4 .hv4-main #contentList.content-list {
         grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    .home-container.home-v4 .hv4-main #contentList .content-card-actions {
-        gap: 8px;
-    }
-
-    .home-container.home-v4 .hv4-main #contentList .content-card-actions .btn {
-        padding: 6px 10px !important;
-        font-size: 12px !important;
     }
 }
 
@@ -690,23 +658,35 @@
     }
 }
 
-/* ============================================================
- * 快捷功能：账户与安全入口图标（与个人信息并列，两者首页分开）
- * ============================================================ */
+/* ===== 合并自 GitHub main：内容卡操作按钮横排 ===== */
+.home-container.home-v4 .hv4-main #contentList .content-card-actions .btn {
+    width: auto !important;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 30px;
+    padding: 6px 14px !important;
+    font-size: 12.5px !important;
+    line-height: 1.2;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+/* ===== 合并自 GitHub main：仅一条内容时卡片通栏 ===== */
+.home-container.home-v4 .hv4-main #contentList.content-list:has(.content-card:only-child) {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* ===== 合并自 GitHub main：侧栏快捷入口三列 ===== */
+.home-v4 .hv4-side-card .quick-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+/* ===== 合并自 GitHub main：新增快捷入口图标 ===== */
 .quick-icon-security {
     background: linear-gradient(135deg, #00b894, #00997e);
 }
 
-/* ============================================================
- * 首页快捷功能区：9 张卡固定 3 列（3×3 满格，避免宽屏 4 列留下单张空缺）
- * ============================================================ */
-@media (min-width: 1024px) {
-    .home-v4 .hv4-side-card .quick-actions {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    }
-}
-
-/* 快捷功能：我的收藏入口图标 */
 .quick-icon-favorite {
     background: linear-gradient(135deg, #f6b93b, #e58e26);
 }
