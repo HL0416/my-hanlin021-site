@@ -642,7 +642,8 @@
     }
 
     var LOCAL_DATA = 'data/entries.json';
-    var LOCAL_DATA_URL = LOCAL_DATA + '?t=' + Date.now(); // 破缓存：始终取最新同步数据
+    // 走协商缓存：浏览器带 If-None-Match 校验，未变更时 304 只回几百字节，避免每次全量拉取 946KB
+    var LOCAL_DATA_URL = LOCAL_DATA;
 
     function loadLocal() {
         return fetch(LOCAL_DATA_URL, { cache: 'no-cache' }).then(function (r) {
