@@ -181,7 +181,8 @@
                 author: e.author || '',
                 stage: e.stage || '',
                 grade: e.grade || '',
-                block: e.block || ''
+                block: e.block || '',
+                part: (e.part === 0 || e.part) ? e.part : null
             };
         });
     }
@@ -360,9 +361,135 @@
         if (st) { st.hidden = false; st.textContent = msg; }
     }
 
+    // ---- 正文分块按需加载：索引只含元信息，正文按 part 分块懒加载 ----
+    var PART_DIR = 'data/parts/';
+    var partCache = {};
+    var partLoading = {};
+    var allBodiesPromise = null;
+    var bodiesReady = false;
+    var searchLoading = false;
+
+    function partUrl(p) {
+        var s = String(p);
+        while (s.length < 3) s = '0' + s;
+        return PART_DIR + 'p' + s + '.json';
+    }
+
+    function loadPart(p) {
+        var key = String(p);
+        if (partCache[key]) return Promise.resolve(partCache[key]);
+        if (partLoading[key]) return partLoading[key];
+        partLoading[key] = fetch(partUrl(key), { cache: 'no-cache' }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }).then(function (j) {
+            var map = (j && j.entries) ? j.entries : {};
+            partCache[key] = map;
+            (state.entries || []).forEach(function (e) {
+                if (e.part != null && String(e.part) === key && !e.body && map[e.id] != null) e.body = map[e.id];
+            });
+            return map;
+        }).catch(function (err) {
+            partLoading[key] = null;
+            throw err;
+        });
+        return partLoading[key];
+    }
+
+    function ensureBodyOf(e) {
+        if (!e) return Promise.resolve('');
+        if (e.body) return Promise.resolve(e.body);
+        if (e.part == null) return Promise.resolve('');
+        return loadPart(e.part).then(function (map) {
+            return map[e.id] != null ? map[e.id] : '';
+        });
+    }
+
+    function ensureBodies() {
+        if (bodiesReady) return Promise.resolve(true);
+        if (allBodiesPromise) return allBodiesPromise;
+        var seen = {};
+        (state.entries || []).forEach(function (e) { if (e.part != null) seen[String(e.part)] = 1; });
+        var keys = Object.keys(seen);
+        if (!keys.length) { bodiesReady = true; return Promise.resolve(true); }
+        allBodiesPromise = Promise.all(keys.map(function (k) { return loadPart(k); })).then(function () {
+            bodiesReady = true;
+            return true;
+        }).catch(function (err) {
+            allBodiesPromise = null;
+            throw err;
+        });
+        return allBodiesPromise;
+    }
+
+    function bodiesProgress() {
+        var seen = {}, done = 0;
+        (state.entries || []).forEach(function (e) { if (e.part != null) seen[String(e.part)] = 1; });
+        var keys = Object.keys(seen);
+        keys.forEach(function (k) { if (partCache[k]) done++; });
+        return { done: done, total: keys.length };
+    }
+
+    function loadBodiesForSearch() {
+        if (searchLoading || bodiesReady) return;
+        searchLoading = true;
+        var tick = null;
+        function showProgress() {
+            var p = bodiesProgress();
+            kbSetStatus('正在载入正文，用于全文检索…（' + p.done + '/' + p.total + '）');
+        }
+        showProgress();
+        tick = setInterval(showProgress, 600);
+        ensureBodies().then(function () {
+            searchLoading = false;
+            if (tick) clearInterval(tick);
+            kbSetStatus(state.srcNote || '');
+            if (state.q.trim()) renderList();
+        }).catch(function () {
+            searchLoading = false;
+            if (tick) clearInterval(tick);
+            kbSetStatus('正文载入失败，当前仅按标题与摘要检索。');
+        });
+    }
+
+    // ---- 首屏空闲预取：分片在后台静默拉取，避免首次全文检索长时间等待 ----
+    function prefetchParts() {
+        if (bodiesReady || allBodiesPromise) return;
+        var seen = {};
+        (state.entries || []).forEach(function (e) { if (e.part != null) seen[String(e.part)] = 1; });
+        var keys = Object.keys(seen);
+        if (!keys.length) return;
+        var idx = 0, BATCH = 3;
+        function schedule(fn) {
+            if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 3000 });
+            else setTimeout(fn, 400);
+        }
+        function nextBatch() {
+            if (idx >= keys.length || bodiesReady) return;
+            var batch = keys.slice(idx, idx + BATCH);
+            idx += BATCH;
+            Promise.all(batch.map(function (k) {
+                return loadPart(k).catch(function () { return null; });
+            })).then(function () {
+                if (idx < keys.length) schedule(nextBatch);
+            });
+        }
+        schedule(nextBatch);
+    }
+
     function downloadEntry() {
         var e = state.current;
         if (!e) { kbSetStatus('请先打开一条条目再下载'); return; }
+        if (!e.body && e.part != null) {
+            kbSetStatus('正在准备下载…');
+            ensureBodyOf(e).then(function () {
+                downloadText(safeName(e.subject + '-' + e.title) + '.md', entryToMd(e));
+                kbSetStatus('已开始下载：' + (e.title || '条目') + '.md');
+            }).catch(function () {
+                kbSetStatus('正文载入失败，无法下载该条目。');
+            });
+            return;
+        }
         downloadText(safeName(e.subject + '-' + e.title) + '.md', entryToMd(e));
         kbSetStatus('已开始下载：' + (e.title || '条目') + '.md');
     }
@@ -370,6 +497,17 @@
     function downloadList() {
         var list = filtered();
         if (!list.length) { kbSetStatus('当前筛选没有可导出的条目'); return; }
+        var needBodies = list.some(function (e) { return !e.body && e.part != null; });
+        if (!needBodies) { doExport(list); return; }
+        kbSetStatus('正在准备导出…');
+        ensureBodies().then(function () {
+            doExport(list);
+        }).catch(function () {
+            kbSetStatus('正文载入失败，导出已中止。');
+        });
+    }
+
+    function doExport(list) {
         var d = new Date();
         var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
         var scope = state.tag ? ('标签：' + state.tag) : (state.subject === 'all' ? '全部学科' : state.subject);
@@ -384,6 +522,7 @@
 
     function filtered() {
         var q = state.q.trim().toLowerCase();
+        if (q && !bodiesReady) loadBodiesForSearch();
         var list = state.entries.filter(function (e) {
             if (state.subject !== 'all' && e.subject !== state.subject) return false;
             if (state.stage !== 'all' && stageOf(e) !== state.stage) return false;
@@ -415,6 +554,8 @@
         var list = filtered();
         var wrap = $('kbList');
         var empty = $('kbEmpty');
+        // 复位状态栏：清掉上一次限定搜索提示，避免残留；加载中或标签筛选时各保留自身文案
+        if (!searchLoading && !state.tag) kbSetStatus(state.srcNote || '');
         var tParts = [];
         if (state.stage !== 'all') tParts.push(state.stage);
         tParts.push(state.subject === 'all' ? '全部学科' : state.subject);
@@ -425,6 +566,14 @@
             wrap.hidden = true;
             wrap.innerHTML = '';
             empty.hidden = false;
+            if (state.q.trim() && (state.subject !== 'all' || state.stage !== 'all' || state.block !== 'all')) {
+                var scopeParts = [];
+                if (state.stage !== 'all') scopeParts.push(state.stage);
+                if (state.subject !== 'all') scopeParts.push(state.subject);
+                if (state.block !== 'all') scopeParts.push('区块 ' + blockShort(state.block));
+                kbSetStatus('当前限定在「' + scopeParts.join(' · ') + '」范围内搜索「' + state.q
+                    + '」无匹配；切回“全部学科 / 全部阶段 / 全部区块”可全库检索。');
+            }
             return;
         }
         empty.hidden = true;
@@ -567,8 +716,20 @@
         if (e.author) meta.push('维护者 ' + e.author);
         $('kbDetailMeta').textContent = meta.join(' · ');
         $('kbDetailTags').innerHTML = e.tags.map(function (t) { return '<span class="kb-tag">' + esc(t) + '</span>'; }).join('');
-        $('kbDetailBody').innerHTML = renderBody(e.body);
-        $('kbDetailBody').scrollTop = 0;
+        var bodyEl = $('kbDetailBody');
+        bodyEl.scrollTop = 0;
+        if (e.body || e.part == null) {
+            bodyEl.innerHTML = renderBody(e.body);
+        } else {
+            bodyEl.innerHTML = '<p>正文加载中…</p>';
+            ensureBodyOf(e).then(function (b) {
+                if (state.current && String(state.current.id) === String(e.id)) {
+                    bodyEl.innerHTML = renderBody(b || '');
+                }
+            }).catch(function (err) {
+                bodyEl.innerHTML = '<p>正文加载失败：' + esc(err && err.message ? err.message : '未知错误') + '</p>';
+            });
+        }
         $('kbDetail').hidden = false;
         document.body.style.overflow = 'hidden';
         try { history.replaceState(null, '', '#entry=' + encodeURIComponent(e.id)); } catch (err) {}
@@ -701,6 +862,7 @@
             renderBlocks();
             renderStats();
             renderList();
+            prefetchParts();
 
             var m = location.hash.match(/^#entry=(.+)$/);
             if (m) {
