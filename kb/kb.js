@@ -106,16 +106,35 @@
         try { return localStorage.getItem('siteAuthToken') || ''; } catch (e) { return ''; }
     }
 
+    // 单次请求超时：慢网络下 fetch 可能挂到 100s 以上，导致首屏长时间空白或误判失败
+    function fetchJsonOnce(url, opts, timeoutMs) {
+        var o = {};
+        for (var k in opts) { if (Object.prototype.hasOwnProperty.call(opts, k)) { o[k] = opts[k]; } }
+        var ctrl = null, timer = null;
+        try {
+            if (typeof AbortController !== 'undefined') {
+                ctrl = new AbortController();
+                o.signal = ctrl.signal;
+                timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || 20000);
+            }
+        } catch (e) { ctrl = null; }
+        return fetch(url, o).then(function (r) {
+            if (timer) { clearTimeout(timer); }
+            if (!r.ok) { throw new Error('HTTP ' + r.status); }
+            return r.json();
+        }, function (err) {
+            if (timer) { clearTimeout(timer); }
+            throw err;
+        });
+    }
+
     function apiGet(key) {
         var url = (API_BASE || '..') + '/api/data?key=' + encodeURIComponent(key);
         var headers = { 'accept': 'application/json' };
         var t = token();
-        if (t) headers['x-site-token'] = t;
-        return fetch(url, { headers: headers, cache: 'no-store' }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-        }).then(function (j) {
-            if (!j || j.ok === false) throw new Error((j && j.error) || 'bad payload');
+        if (t) { headers['x-site-token'] = t; }
+        return fetchJsonOnce(url, { headers: headers, cache: 'no-store' }, 15000).then(function (j) {
+            if (!j || j.ok === false) { throw new Error((j && j.error) || 'bad payload'); }
             return j.value;
         });
     }
@@ -363,6 +382,9 @@
 
     // ---- 正文分块按需加载：索引只含元信息，正文按 part 分块懒加载 ----
     var PART_DIR = 'data/parts/';
+    var PART_TIMEOUT = 12000;   // 单次分片请求超时
+    var PART_RETRY = 3;         // 失败重试次数
+    var PART_CONC = 4;          // 预取并发
     var partCache = {};
     var partLoading = {};
     var allBodiesPromise = null;
@@ -375,25 +397,69 @@
         return PART_DIR + 'p' + s + '.json';
     }
 
+    // 单次分片请求：带硬超时，避免网络挂起导致 Promise 永不复位
+    function fetchPartOnce(key) {
+        return new Promise(function (resolve, reject) {
+            var settled = false;
+            var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            var timer = setTimeout(function () {
+                if (settled) return;
+                settled = true;
+                try { if (ctrl) ctrl.abort(); } catch (e) {}
+                reject(new Error('timeout'));
+            }, PART_TIMEOUT);
+            var opt = { cache: 'no-cache' };
+            if (ctrl) opt.signal = ctrl.signal;
+            fetch(partUrl(key), opt).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            }).then(function (j) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(j);
+            }).catch(function (err) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+            });
+        });
+    }
+
+    function applyPart(key, j) {
+        var map = (j && j.entries) ? j.entries : {};
+        partCache[key] = map;
+        (state.entries || []).forEach(function (e) {
+            if (e.part != null && String(e.part) === key && !e.body && map[e.id] != null) e.body = map[e.id];
+        });
+        return map;
+    }
+
     function loadPart(p) {
         var key = String(p);
         if (partCache[key]) return Promise.resolve(partCache[key]);
         if (partLoading[key]) return partLoading[key];
-        partLoading[key] = fetch(partUrl(key), { cache: 'no-cache' }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-        }).then(function (j) {
-            var map = (j && j.entries) ? j.entries : {};
-            partCache[key] = map;
-            (state.entries || []).forEach(function (e) {
-                if (e.part != null && String(e.part) === key && !e.body && map[e.id] != null) e.body = map[e.id];
+        function tryOnce(n) {
+            return fetchPartOnce(key).then(function (j) {
+                return applyPart(key, j);
+            }).catch(function (err) {
+                if (n < PART_RETRY) {
+                    return new Promise(function (res) { setTimeout(res, 800 * n); }).then(function () {
+                        return tryOnce(n + 1);
+                    });
+                }
+                throw err;
             });
-            return map;
-        }).catch(function (err) {
-            partLoading[key] = null;
-            throw err;
+        }
+        var cur = tryOnce(1);
+        partLoading[key] = cur;
+        cur.then(function () {
+            if (partLoading[key] === cur) partLoading[key] = null;
+        }, function () {
+            if (partLoading[key] === cur) partLoading[key] = null;
         });
-        return partLoading[key];
+        return cur;
     }
 
     function ensureBodyOf(e) {
@@ -412,12 +478,16 @@
         (state.entries || []).forEach(function (e) { if (e.part != null) seen[String(e.part)] = 1; });
         var keys = Object.keys(seen);
         if (!keys.length) { bodiesReady = true; return Promise.resolve(true); }
-        allBodiesPromise = Promise.all(keys.map(function (k) { return loadPart(k); })).then(function () {
-            bodiesReady = true;
-            return true;
-        }).catch(function (err) {
+        allBodiesPromise = Promise.all(keys.map(function (k) {
+            return loadPart(k).then(function () { return true; }, function () { return false; });
+        })).then(function (flags) {
+            var failed = flags.filter(function (x) { return !x; }).length;
+            if (!failed) {
+                bodiesReady = true;
+                return true;
+            }
             allBodiesPromise = null;
-            throw err;
+            throw new Error('分片载入失败 ' + failed + '/' + flags.length);
         });
         return allBodiesPromise;
     }
@@ -459,22 +529,32 @@
         (state.entries || []).forEach(function (e) { if (e.part != null) seen[String(e.part)] = 1; });
         var keys = Object.keys(seen);
         if (!keys.length) return;
-        var idx = 0, BATCH = 3;
-        function schedule(fn) {
-            if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 3000 });
-            else setTimeout(fn, 400);
+        // 队列式并发：任一分片失败或超时都不阻塞后续分片推进
+        var queue = keys.slice(), active = 0, started = false;
+        function pump() {
+            if (bodiesReady) return;
+            while (active < PART_CONC && queue.length) {
+                (function (k) {
+                    active++;
+                    loadPart(k).then(function () {
+                        active--; pump();
+                    }, function () {
+                        active--; pump();
+                    });
+                })(queue.shift());
+            }
+            if (active === 0 && !queue.length) {
+                var p = bodiesProgress();
+                if (p.done >= p.total) bodiesReady = true;
+            }
         }
-        function nextBatch() {
-            if (idx >= keys.length || bodiesReady) return;
-            var batch = keys.slice(idx, idx + BATCH);
-            idx += BATCH;
-            Promise.all(batch.map(function (k) {
-                return loadPart(k).catch(function () { return null; });
-            })).then(function () {
-                if (idx < keys.length) schedule(nextBatch);
-            });
+        function start() {
+            if (started) return;
+            started = true;
+            pump();
         }
-        schedule(nextBatch);
+        if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2000 });
+        else setTimeout(start, 300);
     }
 
     function downloadEntry() {
@@ -806,11 +886,22 @@
     // 走协商缓存：浏览器带 If-None-Match 校验，未变更时 304 只回几百字节，避免每次全量拉取 946KB
     var LOCAL_DATA_URL = LOCAL_DATA;
 
+    // 索引加载：超时 + 重试；全部失败后回退浏览器缓存副本（陈旧好过示例内容）
+    var DATA_TIMEOUT = 20000;
+    var DATA_RETRY = 3;
+
     function loadLocal() {
-        return fetch(LOCAL_DATA_URL, { cache: 'no-cache' }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-        });
+        var attempt = 0;
+        function tryOnce() {
+            attempt++;
+            return fetchJsonOnce(LOCAL_DATA_URL, { cache: 'no-cache' }, DATA_TIMEOUT).catch(function (err) {
+                if (attempt < DATA_RETRY) {
+                    return new Promise(function (res) { setTimeout(res, 600 * attempt); }).then(tryOnce);
+                }
+                return fetchJsonOnce(LOCAL_DATA_URL, { cache: 'force-cache' }, DATA_TIMEOUT);
+            });
+        }
+        return tryOnce();
     }
 
     function boot() {

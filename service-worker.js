@@ -1,6 +1,6 @@
-﻿/* service-worker.js - 纪源小站离线缓存（v3：导航网络优先 + 预缓存 + 离线兜底） */
-var CACHE_NAME = 'my-site-v16';
-var RUNTIME_CACHE = 'my-site-runtime-v14';
+﻿/* service-worker.js - 纪源小站离线缓存（v4：导航网络优先 + 预缓存 + 离线兜底；知识库数据绕过缓存） */
+var CACHE_NAME = 'my-site-v17';
+var RUNTIME_CACHE = 'my-site-runtime-v15';
 
 var CORE_ASSETS = [
   './',
@@ -127,6 +127,10 @@ self.addEventListener('fetch', function (event) {
 
   // 数据接口（/api/*，含跨域备用入口）：绝不缓存，保证跨设备同步读到最新值
   if (url.pathname.indexOf('/api/') === 0) { return; }
+
+  // 知识库数据（索引与正文分片）：绕过 SW，直连网络
+  // 原因：分片更新频率高，缓存优先会返回陈旧正文；且 SW 层不设超时会拖死前端的预取队列
+  if (url.pathname.indexOf('/kb/data/') !== -1) { return; }
 
   // 跨域资源走网络，不拦截
   if (url.origin !== location.origin) { return; }
